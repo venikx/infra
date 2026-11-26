@@ -1,0 +1,8 @@
+#       Serial: 15883229, Slot: 1
+#         Name: personal
+#      Created: Thu, 26 Nov 2026 19:18:01 +0000
+#   PIN policy: Once   (A PIN is required once per session, if set)
+# Touch policy: Cached (A physical touch is required for decryption, and is cached for 15 seconds)
+age1yubikey1q2vm668u46a30f5hgfgl6h6rx0jut4jwnl59rwtpzg6skkj3svyzykdm2us
+
+
