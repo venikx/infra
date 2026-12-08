@@ -59,6 +59,7 @@ in
         group = config.services.nginx.group;
         extraDomainNames = [
           "status.${domainName}"
+          "www.${domainName}"
         ];
       };
       "${photographyDomainName}" = {
@@ -103,6 +104,12 @@ in
       locations."/images/" = {
         extraConfig = imaginaryProxy "kevinthebard";
       };
+    };
+
+    virtualHosts."www.${domainName}" = {
+      forceSSL = true;
+      useACMEHost = "${domainName}";
+      globalRedirect = domainName;
     };
 
     virtualHosts."status.${domainName}" = {
