@@ -97,6 +97,7 @@ in
       useACMEHost = "${domainName}";
       extraConfig = ''
         limit_req zone=general burst=20 nodelay;
+        error_page 404 /404.html;
       '';
 
       locations."/images/" = {
