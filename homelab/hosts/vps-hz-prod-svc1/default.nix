@@ -101,6 +101,13 @@ in
         error_page 404 /404.html;
       '';
 
+      # Astro names these by content hash, so they never change in place.
+      locations."/_astro/" = {
+        extraConfig = ''
+          add_header Cache-Control "public, max-age=31536000, immutable";
+        '';
+      };
+
       locations."/images/" = {
         extraConfig = imaginaryProxy "kevinthebard";
       };
