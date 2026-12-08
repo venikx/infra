@@ -101,6 +101,14 @@ in
         error_page 404 /404.html;
       '';
 
+      # HTML, feeds, sitemap: Cloudflare keeps a copy for a day, browsers
+      # revalidate every visit (a cheap 304 from Cloudflare).
+      locations."/" = {
+        extraConfig = ''
+          add_header Cache-Control "public, max-age=0, must-revalidate, s-maxage=86400";
+        '';
+      };
+
       # Astro names these by content hash, so they never change in place.
       locations."/_astro/" = {
         extraConfig = ''
