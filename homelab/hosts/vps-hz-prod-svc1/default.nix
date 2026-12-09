@@ -15,20 +15,16 @@ let
   imaginaryAddr = "127.0.0.1:8088";
   sourceFolderAddr = "127.0.0.1:8889";
 
-  imaginaryProxy = site: ''
+  imaginaryProxy = site: widths: ''
     # imaginary decodes POST bodies regardless of allowed-origins
     limit_except GET { deny all; }
 
-    # Only the widths kevinthebard.com asks for (CDN_WIDTHS in its
-    # src/components/cdn.ts) and plain file names. Any other width would make
-    # imaginary render a new variant that both caches then keep. The trailing
-    # "?" drops the visitor's query string, which nginx appends otherwise, so
-    # imaginary never sees height, quality, blur and the like.
-    rewrite "^/images/(?P<img_width>320|480|640|960|1280|1920|2560)/(?P<img_file>[a-z0-9-]+\.(?:jpe?g|png|webp))$" /resize?width=$img_width&url=http://${sourceFolderAddr}/${site}/$img_file$img_type? break;
+    # The trailing "?" drops the visitor's query string, which nginx appends
+    # otherwise, so imaginary never sees height, quality, blur and the like.
+    rewrite "^/images/(?P<img_width>${lib.concatMapStringsSep "|" toString widths})/(?P<img_file>[a-z0-9-]+\.(?:jpe?g|png|webp))$" /resize?width=$img_width&stripmeta=true&url=http://${sourceFolderAddr}/${site}/$img_file$img_type? break;
     return 404;
 
     proxy_pass http://${imaginaryAddr};
-    # A missing source file gets the site's 404 page instead of imaginary's JSON.
     proxy_intercept_errors on;
 
     proxy_set_header Host $host;
@@ -41,10 +37,7 @@ let
     add_header Cache-Control "public, max-age=2592000";
   '';
 
-  # Cache policy for both Astro sites.
   astroSiteLocations = {
-    # HTML, feeds, sitemap: Cloudflare keeps a copy for a day, browsers
-    # revalidate every visit (a cheap 304 from Cloudflare).
     "/".extraConfig = ''
       add_header Cache-Control "public, max-age=0, must-revalidate, s-maxage=86400";
     '';
@@ -61,7 +54,7 @@ let
       add_header Cache-Control "no-store" always;
     '';
 
-    "/images/".extraConfig = imaginaryProxy "kevinthebard";
+    "/images/".extraConfig = imaginaryProxy "kevinthebard" kevinthebard-site.lib.cdnWidths;
   };
 in
 {
@@ -78,7 +71,6 @@ in
 
   boot.loader.grub = {
     # no need to set devices, disko will add all devices that have a EF02 partition to the list already
-    # devices = [ ];
     efiSupport = true;
     efiInstallAsRemovable = true;
   };
@@ -130,6 +122,7 @@ in
       extraConfig = ''
         limit_req zone=general burst=20 nodelay;
         error_page 404 /404.html;
+        access_log /var/log/nginx/access.log timed;
       '';
 
       locations = astroSiteLocations;
@@ -154,6 +147,12 @@ in
         };
       };
     };
+
+    commonHttpConfig = ''
+      log_format timed '$remote_addr - $remote_user [$time_local] "$request" '
+                       '$status $body_bytes_sent "$http_referer" "$http_user_agent" '
+                       'rt=$request_time cf_ray=$http_cf_ray cf_ip=$http_cf_connecting_ip';
+    '';
 
     appendHttpConfig = ''
       map $uri $img_type {
@@ -228,10 +227,6 @@ in
     };
   };
 
-  # fetch-image-metadata in kevinthebard.com reads image sizes here, so only
-  # exiftool's JSON crosses the network, not the images.
-  environment.systemPackages = [ pkgs.exiftool ];
-
   users.users.cdn-sync = {
     isSystemUser = true;
     group = config.services.nginx.group;
@@ -243,15 +238,4 @@ in
       ''command="${pkgs.rrsync}/bin/rrsync /srv/cdn",restrict ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQDcKD2ZNwTdJr5Tn1iFBQJTMw6m+ABHXXDVy7blAKma2qoZi4gMIsAFY3Z5/BU9Kt/+IDK2flnjFYMP5DeiKburCNOwZSTKZnXRGu+U+KH7px2aS/fLPPP8yvW25gkIab1Fn2LASEySFLdVq3sW0vvWslY+9RTI/3Gnk9h7zxzGbgS5OWaJ7ehcVpb+1dd4r/a5ZkquvQW/hZmsM6l/1d7VTK49oq8BWi/emkn83rhUA/Dy8Xw2+oZm7tqA2D98fJoi+bBZKHavpk588CKNWG9aOnr6VFQPBez6Kvig8qQhWgbLulkydvBuEEFEGOIK6BgrlXwa42p4qmErAnZZ0R938nephlFrZ7GmElGR2WOhfwOh/ySKroKrLHcDl3i0zdqO/fXetdMA8DbxYPNAJVt8MdjByENHA0PzGAq0Uk2re5sk2s3uiKu6H/EBdCclRPbz+FrwuaO0Kd1W4Af2MMD0FvtDR2rR7EgA0LdTQCXnvx76lOZUZ6u0fIe+7BkmIIs= root@truenas''
     ];
   };
-
-  #age.secrets.secret1.rekeyFile = ../../../secret1.age;
-  #services.paperless.enable = true;
-  #services.paperless.passwordFile = config.age.secrets.secret1.path;
-
-  #age.rekey = {
-  #  hostPubkey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICSnrzlrR9ow0TiDNkgjWgRJsFfXc7rxffURXnTfpxZ+";
-  #  storageMode = "local";
-  #  masterIdentities = [ "/home/venikx/.ssh/agenix-rekey-thick-yubikey.txt" ];
-  #  localStorageDir = ./. + "/secrets/rekeyed/${config.networking.hostName}";
-  #};
 }

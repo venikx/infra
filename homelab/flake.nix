@@ -66,7 +66,6 @@
           modules = [
             disko.nixosModules.disko
             agenix.nixosModules.default
-            #agenix-rekey.nixosModules.default
             ./hosts/vm-prod-media1
           ];
         };
@@ -76,7 +75,6 @@
           modules = [
             disko.nixosModules.disko
             agenix.nixosModules.default
-            #agenix-rekey.nixosModules.default
             ./hosts/vps-hz-prod-svc1
           ];
         };

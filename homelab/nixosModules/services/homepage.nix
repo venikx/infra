@@ -23,7 +23,6 @@
               description = "Homepage Dashboard";
             };
           }
-          # TODO(venikx): Abstract this into the module itself
           {
             "Calibre Web" = {
               href = "/calibre";

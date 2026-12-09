@@ -40,9 +40,6 @@ in
   services.nginx = {
     recommendedOptimisation = lib.mkDefault true;
     appendHttpConfig = ''
-      # Behind Cloudflare, $remote_addr is a Cloudflare edge IP that many
-      # visitors share. Take the visitor's IP from CF-Connecting-IP, but only
-      # on connections from Cloudflare, so limit_req counts per visitor.
       ${lib.concatMapStrings (range: "set_real_ip_from ${range};\n") cloudflareRanges}
       real_ip_header CF-Connecting-IP;
 
