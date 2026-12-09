@@ -226,6 +226,10 @@ in
     };
   };
 
+  # fetch-image-metadata in kevinthebard.com reads image sizes here, so only
+  # exiftool's JSON crosses the network, not the images.
+  environment.systemPackages = [ pkgs.exiftool ];
+
   users.users.cdn-sync = {
     isSystemUser = true;
     group = config.services.nginx.group;
