@@ -33,6 +33,10 @@ in
     config.services.nginx.defaultSSLListenPort
   ];
 
+  # Access logs hold visitor IPs (real_ip_header below). Keep about 3 months:
+  # weekly rotation, 13 files.
+  services.logrotate.settings.nginx.rotate = 13;
+
   services.nginx = {
     recommendedOptimisation = lib.mkDefault true;
     appendHttpConfig = ''
