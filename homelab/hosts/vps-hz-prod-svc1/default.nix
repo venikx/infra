@@ -19,9 +19,15 @@ let
     # imaginary decodes POST bodies regardless of allowed-origins
     limit_except GET { deny all; }
 
-    rewrite "^.+/(?P<img_width>[0-9]+)/(?P<img_file>.*)$" /resize?width=$img_width&url=http://${sourceFolderAddr}/${site}/$img_file$img_type break;
+    # Only the widths kevinthebard.com asks for (CDN_WIDTHS in its
+    # src/components/cdn.ts) and plain file names. Any other width would make
+    # imaginary render a new variant that both caches then keep.
+    rewrite "^/images/(?P<img_width>320|480|640|960|1280|1920|2560)/(?P<img_file>[a-z0-9-]+\.(?:jpe?g|png|webp))$" /resize?width=$img_width&url=http://${sourceFolderAddr}/${site}/$img_file$img_type break;
+    return 404;
 
     proxy_pass http://${imaginaryAddr};
+    # A missing source file gets the site's 404 page instead of imaginary's JSON.
+    proxy_intercept_errors on;
 
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
