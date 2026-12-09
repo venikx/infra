@@ -21,8 +21,10 @@ let
 
     # Only the widths kevinthebard.com asks for (CDN_WIDTHS in its
     # src/components/cdn.ts) and plain file names. Any other width would make
-    # imaginary render a new variant that both caches then keep.
-    rewrite "^/images/(?P<img_width>320|480|640|960|1280|1920|2560)/(?P<img_file>[a-z0-9-]+\.(?:jpe?g|png|webp))$" /resize?width=$img_width&url=http://${sourceFolderAddr}/${site}/$img_file$img_type break;
+    # imaginary render a new variant that both caches then keep. The trailing
+    # "?" drops the visitor's query string, which nginx appends otherwise, so
+    # imaginary never sees height, quality, blur and the like.
+    rewrite "^/images/(?P<img_width>320|480|640|960|1280|1920|2560)/(?P<img_file>[a-z0-9-]+\.(?:jpe?g|png|webp))$" /resize?width=$img_width&url=http://${sourceFolderAddr}/${site}/$img_file$img_type? break;
     return 404;
 
     proxy_pass http://${imaginaryAddr};
