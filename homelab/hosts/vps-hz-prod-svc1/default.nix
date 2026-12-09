@@ -35,7 +35,32 @@ let
     proxy_cache images;
     proxy_cache_key "$host$uri$is_args$args$img_type";
     proxy_cache_valid 200 24h;
+
+    add_header Cache-Control "public, max-age=2592000";
   '';
+
+  # Cache policy for both Astro sites.
+  astroSiteLocations = {
+    # HTML, feeds, sitemap: Cloudflare keeps a copy for a day, browsers
+    # revalidate every visit (a cheap 304 from Cloudflare).
+    "/".extraConfig = ''
+      add_header Cache-Control "public, max-age=0, must-revalidate, s-maxage=86400";
+    '';
+
+    # Astro names these by content hash, so they never change in place.
+    "/_astro/".extraConfig = ''
+      add_header Cache-Control "public, max-age=31536000, immutable";
+    '';
+
+    # error_page serves this for every 404. Without a header of its own,
+    # Cloudflare's month-long browser TTL lands on 404s for image URLs, so an
+    # image requested before its upload stays missing for that browser.
+    "= /404.html".extraConfig = ''
+      add_header Cache-Control "no-store" always;
+    '';
+
+    "/images/".extraConfig = imaginaryProxy "kevinthebard";
+  };
 in
 {
   imports = [
@@ -91,9 +116,7 @@ in
         error_page 404 /404.html;
       '';
 
-      locations."/images/" = {
-        extraConfig = imaginaryProxy "kevinthebard";
-      };
+      locations = astroSiteLocations;
     };
 
     virtualHosts."${domainName}" = {
@@ -107,24 +130,7 @@ in
         error_page 404 /404.html;
       '';
 
-      # HTML, feeds, sitemap: Cloudflare keeps a copy for a day, browsers
-      # revalidate every visit (a cheap 304 from Cloudflare).
-      locations."/" = {
-        extraConfig = ''
-          add_header Cache-Control "public, max-age=0, must-revalidate, s-maxage=86400";
-        '';
-      };
-
-      # Astro names these by content hash, so they never change in place.
-      locations."/_astro/" = {
-        extraConfig = ''
-          add_header Cache-Control "public, max-age=31536000, immutable";
-        '';
-      };
-
-      locations."/images/" = {
-        extraConfig = imaginaryProxy "kevinthebard";
-      };
+      locations = astroSiteLocations;
     };
 
     virtualHosts."www.${domainName}" = {
